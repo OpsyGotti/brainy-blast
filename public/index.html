@@ -5,54 +5,59 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Brainy Blast Trivia</title>
 <meta name="description" content="Fun trivia and practice quizzes for UK school children, from Year 1 to GCSE: Maths, English, Science, Tech Skills and General Knowledge.">
-<meta name="theme-color" content="#8FD3FF">
+<meta name="theme-color" content="#2B1D7A">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧠</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Andika:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <canvas id="confetti" aria-hidden="true"></canvas>
 
-<div class="wrap">
-  <header class="topbar">
+<header class="topbar">
+  <div class="topbar-in">
     <button class="logo" id="homeLink" aria-label="Brainy Blast home">
-      <span class="logo-badge" aria-hidden="true">🧠</span>
-      Brainy Blast
+      <span class="logo-mark" id="logoMark" aria-hidden="true"></span>
+      <span class="logo-word">Brainy<b>Blast</b></span>
     </button>
-    <span class="spacer"></span>
-    <button class="me-chip" id="meChip" aria-label="Switch or edit player" hidden></button>
-    <div class="toggles">
-      <button class="pill-btn" id="soundBtn" aria-pressed="true" aria-label="Sounds"><span id="soundIcon">🔔</span> <span class="lbl">Sounds</span></button>
-      <button class="pill-btn" id="voiceBtn" aria-pressed="false" aria-label="Read to me">🗣️ <span class="lbl">Read to me</span></button>
+    <nav class="nav" id="nav" aria-label="Main">
+      <button data-tab="play" aria-current="page"><span class="ni" aria-hidden="true">🎮</span><span class="nl">Play</span></button>
+      <button data-tab="rewards"><span class="ni" aria-hidden="true">🏅</span><span class="nl">Rewards</span></button>
+      <button data-tab="board"><span class="ni" aria-hidden="true">🏆</span><span class="nl">Leaderboard</span></button>
+      <button data-tab="report"><span class="ni" aria-hidden="true">📊</span><span class="nl">Report card</span></button>
+    </nav>
+    <div class="top-right">
+      <button class="me-chip" id="meChip" aria-label="Switch or edit player" hidden></button>
+      <div class="toggles">
+        <button class="icon-btn" id="soundBtn" aria-pressed="true" aria-label="Sounds" title="Sounds on/off"><span id="soundIcon">🔔</span><span class="lbl">Sounds</span></button>
+        <button class="icon-btn" id="voiceBtn" aria-pressed="false" aria-label="Read to me" title="Read questions out loud">🗣️<span class="lbl">Read to me</span></button>
+      </div>
     </div>
-  </header>
+  </div>
+</header>
 
-  <nav class="nav" id="nav" aria-label="Main">
-    <button data-tab="play" aria-current="page">🎮 Play</button>
-    <button data-tab="rewards">🏅 Rewards</button>
-    <button data-tab="board">🏆 Leaderboard</button>
-    <button data-tab="report">📊 Report card</button>
-  </nav>
-
+<div class="wrap">
   <!-- PLAY -->
   <main id="play">
-    <section class="panel hello" id="hello"></section>
+    <section class="hero" id="hello"></section>
 
-    <h2 class="section-label">Which school year?</h2>
-    <div class="stages" id="stages" role="group" aria-label="School year"></div>
+    <section class="year-pick">
+      <h2 class="section-label">Your school year</h2>
+      <div class="stages" id="stages" role="group" aria-label="School year"></div>
+    </section>
 
     <div class="two-col">
       <div>
-        <h2 class="section-label">Choose a subject</h2>
+        <div id="daily"></div>
+        <h2 class="section-label">Pick a subject</h2>
         <div class="grid" id="tiles"></div>
       </div>
       <aside>
-        <h2 class="section-label">This week’s top players</h2>
-        <div class="panel">
+        <h2 class="section-label">Top players this week</h2>
+        <div class="panel board-panel">
           <ol class="board-list" id="miniBoard"></ol>
-          <p style="margin:14px 0 0"><button class="link" id="seeBoard">See the full leaderboard →</button></p>
+          <button class="link-btn" id="seeBoard">See the full leaderboard →</button>
         </div>
       </aside>
     </div>
@@ -96,7 +101,7 @@
   <!-- GAME -->
   <main id="game" hidden>
     <div class="game-head">
-      <button class="pill-btn" id="quitBtn">← Quit</button>
+      <button class="pill-btn ghost" id="quitBtn">← Quit</button>
       <span class="chip cat" id="catChip"></span>
       <span class="chip" id="stageChip"></span>
       <span class="spacer"></span>
@@ -135,6 +140,7 @@
   <!-- RESULTS -->
   <main id="results" class="results" hidden>
     <section class="panel">
+      <div class="res-mascot" id="resMascot" aria-hidden="true"></div>
       <div class="trophy-stars" id="trophy" aria-hidden="true"></div>
       <h2 id="resTitle"></h2>
       <div class="grade-pill" id="resGrade"></div>
@@ -156,6 +162,7 @@
 <!-- Player card (first visit, add player, edit) -->
 <div class="overlay" id="onboard" hidden role="dialog" aria-modal="true" aria-labelledby="obTitle">
   <form class="sheet" id="obForm" novalidate>
+    <div class="sheet-mascot" id="obMascot" aria-hidden="true"></div>
     <h2 id="obTitle">Welcome to Brainy Blast!</h2>
     <p class="muted" id="obSub" style="margin:0">Let’s make your player card.</p>
 

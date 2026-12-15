@@ -9,13 +9,40 @@ const POINTS = [10, 6, 3];      // XP for right on 1st / 2nd / 3rd try
 const COINS = [3, 2, 1];
 
 const SUBJECTS = [
-  { id: "maths", name: "Maths", emoji: "➗", color: "#2E86FF", blurb: "Number, times tables, fractions, algebra and more" },
-  { id: "english", name: "English", emoji: "📚", color: "#FF5A4E", blurb: "Grammar, punctuation, spelling and great books" },
-  { id: "science", name: "Science", emoji: "🔬", color: "#22B573", blurb: "Living things, materials, forces and space" },
-  { id: "tech", name: "Tech Skills", emoji: "💻", color: "#8A5CF6", blurb: "Coding, how computers work and staying safe online" },
-  { id: "gk", name: "General Knowledge", emoji: "🌍", color: "#FF8A3D", blurb: "Animals, places, history and fun facts" },
+  { id: "maths", name: "Maths", emoji: "🧮", color: "#2F8BFF", color2: "#5CC8FF", pat: ["+", "×", "7", "÷", "="], blurb: "Number, times tables, fractions, algebra and more" },
+  { id: "english", name: "English", emoji: "📚", color: "#FF5C7A", color2: "#FF9A6B", pat: ["A", "b", "?", "!", "c"], blurb: "Grammar, punctuation, spelling and great books" },
+  { id: "science", name: "Science", emoji: "🔬", color: "#14B27E", color2: "#62DDA3", pat: ["⚛", "●", "○", "✦", "●"], blurb: "Living things, materials, forces and space" },
+  { id: "tech", name: "Tech Skills", emoji: "🤖", color: "#7A4CFF", color2: "#B07CFF", pat: ["</>", "1", "0", "{ }", "1"], blurb: "Coding, how computers work and staying safe online" },
+  { id: "gk", name: "General Knowledge", emoji: "🌍", color: "#FF8A1F", color2: "#FFC24B", pat: ["?", "★", "!", "?", "✦"], blurb: "Animals, places, history and fun facts" },
 ];
-const DAILY = { id: "daily", name: "Daily Challenge", emoji: "📅", color: "#FFC21A" };
+const DAILY = { id: "daily", name: "Daily Challenge", emoji: "📅", color: "#E9A400" };
+
+/* Blip, the Brainy Blast mascot: a little round brain-bot drawn in SVG.
+ * mood: "happy" | "wow" | "think" */
+function mascot(mood = "happy", extra = "") {
+  const mouth = mood === "wow"
+    ? '<ellipse cx="60" cy="74" rx="8" ry="9" fill="#211A52"/><ellipse cx="60" cy="78" rx="5" ry="3.5" fill="#FF6B8A"/>'
+    : mood === "think"
+      ? '<path d="M52 76 q8 -4 16 0" stroke="#211A52" stroke-width="4" fill="none" stroke-linecap="round"/>'
+      : '<path d="M48 70 q12 14 24 0" stroke="#211A52" stroke-width="4.5" fill="#fff" stroke-linecap="round" stroke-linejoin="round"/>';
+  const brow = mood === "think" ? '<path d="M38 44 l12 -3 M70 41 l12 3" stroke="#211A52" stroke-width="3.5" stroke-linecap="round"/>' : "";
+  return `<svg class="mascot ${extra}" viewBox="0 0 120 120" role="img" aria-label="Blip the Brainy Blast robot">
+  <line x1="60" y1="20" x2="60" y2="8" stroke="#211A52" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="60" cy="7" r="6.5" fill="#FFC83D" stroke="#211A52" stroke-width="3"/>
+  <path d="M22 60 c-8 -2 -12 8 -6 14 M98 60 c8 -2 12 8 6 14" stroke="#211A52" stroke-width="4" fill="#FF8FC4" stroke-linecap="round"/>
+  <path d="M60 18 c-22 0 -40 14 -40 38 c0 30 18 50 40 50 s40 -20 40 -50 c0 -24 -18 -38 -40 -38z" fill="#FF8FC4" stroke="#211A52" stroke-width="4"/>
+  <path d="M40 30 q8 8 4 18 M60 22 q-4 10 4 18 M80 30 q-8 8 -4 18" stroke="#E35C9E" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  <rect x="30" y="46" width="60" height="44" rx="20" fill="#2B1D7A" stroke="#211A52" stroke-width="3"/>
+  <g class="eyes"><ellipse cx="48" cy="60" rx="6" ry="7.5" fill="#7FF2FF"/><ellipse cx="72" cy="60" rx="6" ry="7.5" fill="#7FF2FF"/>
+  <circle cx="50" cy="57" r="2" fill="#fff"/><circle cx="74" cy="57" r="2" fill="#fff"/></g>
+  ${brow}
+  <circle cx="38" cy="74" r="4" fill="#FF6FB1" opacity=".7"/><circle cx="82" cy="74" r="4" fill="#FF6FB1" opacity=".7"/>
+  <g transform="translate(0 -2)">${mouth}</g>
+</svg>`;
+}
+function mascotInto(id, mood, extra) { const n = document.getElementById(id); if (n) n.innerHTML = mascot(mood, extra); }
+mascotInto("logoMark", "happy");
+mascotInto("obMascot", "wow", "bob");
 
 const STAGES = [
   null,
@@ -278,22 +305,32 @@ function renderPlay() {
   if (!p) return;
   rollWeek(p);
   const L = levelOf(p.xp), rank = rankOf(L), lo = xpFor(L), hi = xpFor(L + 1);
+  const pct = Math.round(((p.xp - lo) / (hi - lo)) * 100);
   const hello = $("hello");
   hello.replaceChildren();
-  hello.appendChild(avatarEl(p, "xl"));
+  const deco = el("div", "hero-deco"); deco.setAttribute("aria-hidden", "true");
+  ["?", "★", "+", "✦", "!"].forEach((c) => deco.appendChild(el("span", "", c)));
+  const main = el("div", "hero-main");
+  const ring = el("div", "ring"); ring.style.setProperty("--p", pct);
+  ring.append(avatarEl(p, "xl"), el("span", "lv", `Level ${L}`));
   const box = el("div");
-  box.append(el("h1", "", `Hi, ${p.name}!`), el("div", "rank-line", `Level ${L} · ${rank[2]} ${rank[1]}`));
-  const bar = el("div", "xpbar"); const fill = el("span"); fill.style.width = `${Math.round(((p.xp - lo) / (hi - lo)) * 100)}%`; bar.appendChild(fill);
-  box.append(bar, el("div", "xpbar-label", `${num(p.xp - lo)} / ${num(hi - lo)} XP to level ${L + 1}`));
-  hello.appendChild(box);
-  const stats = el("div", "stat-row");
-  stats.append(
-    el("span", "stat", `🪙 ${num(p.coins)} coins`),
-    el("span", "stat", `🔥 ${p.dayStreak} day streak`),
-    el("span", "stat", `🏅 ${Object.keys(p.badges).length} / ${BADGES.length} badges`),
-    el("span", "stat", `⭐ ${num(p.weekXp)} XP this week`),
+  const hr = new Date().getHours();
+  box.append(
+    el("p", "eyebrow", hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening"),
+    el("h1", "", `Hi, ${p.name}!`),
+    el("p", "rank-name", `${rank[2]} ${rank[1]}`),
   );
-  hello.appendChild(stats);
+  const bar = el("div", "xpbar"); const fill = el("span"); fill.style.width = `${pct}%`; bar.appendChild(fill);
+  box.append(bar, el("span", "xplabel", `${num(hi - p.xp)} XP to level ${L + 1}`));
+  const mas = el("div", "hero-mascot"); mas.innerHTML = mascot("happy", "bob");
+  main.append(ring, box, mas);
+  const stats = el("div", "hero-stats");
+  [["🪙", num(p.coins), "coins"], ["🔥", p.dayStreak, p.dayStreak === 1 ? "day streak" : "day streak"],
+   ["🏅", `${Object.keys(p.badges).length}/${BADGES.length}`, "badges"], ["⭐", num(p.weekXp), "XP this week"]].forEach(([i, b, s]) => {
+    const d = el("div", "hstat"); const t = el("div"); t.append(el("b", "", String(b)), el("small", "", s));
+    d.append(el("span", "i", i), t); stats.appendChild(d);
+  });
+  hello.append(deco, main, stats);
 
   const stages = $("stages");
   stages.replaceChildren();
@@ -305,23 +342,39 @@ function renderPlay() {
     stages.appendChild(b);
   }
 
+  const today = ymd();
+  const doneToday = p.dailyDone === today;
+  const daily = el("button", "daily" + (doneToday ? " done" : ""));
+  if (doneToday) daily.setAttribute("aria-disabled", "true");
+  const dText = el("span", "daily-txt");
+  dText.append(el("b", "", "Daily Challenge"), el("span", "", doneToday ? "All done today. A new one arrives tomorrow!" : "2 questions from every subject · double coins!"));
+  daily.append(el("span", "daily-ic", doneToday ? "✅" : "📅"), dText, el("span", "daily-cta", doneToday ? "See you tomorrow" : "Play now →"));
+  daily.onclick = () => { if (!doneToday) { sfx.click(); startGame("daily"); } };
+  $("daily").replaceChildren(daily);
+
   const tiles = $("tiles");
   tiles.replaceChildren();
-  const today = ymd();
-  const daily = el("button", "tile daily" + (p.dailyDone === today ? " done" : ""));
-  daily.append(el("span", "emo", "📅"));
-  const dText = el("span");
-  dText.append(el("span", "name", "Daily Challenge"), el("br"), el("span", "blurb", "10 questions from every subject · double coins!"));
-  daily.append(dText, el("span", "meta", p.dailyDone === today ? "✓ Done today, come back tomorrow" : "Ready!"));
-  daily.onclick = () => { if (p.dailyDone !== today) { sfx.click(); startGame("daily"); } };
-  tiles.appendChild(daily);
-
   for (const s of SUBJECTS) {
-    const t = el("button", "tile");
+    const t = el("button", "subject");
     t.style.setProperty("--tc", s.color);
+    t.style.setProperty("--tc2", s.color2);
     const st = s.id === "gk" ? p.stats["gk-0"] : p.stats[`${s.id}-${p.stage}`];
-    const meta = st && st.q ? `${Math.round((st.first / st.q) * 100)}% first try · ${st.q} answered` : "New! Tap to start";
-    t.append(el("span", "emo", s.emoji), el("span", "name", s.name), el("span", "blurb", s.blurb), el("span", "meta", meta));
+    const art = el("div", "art");
+    const pat = el("div", "art-pat"); pat.setAttribute("aria-hidden", "true");
+    s.pat.forEach((c) => pat.appendChild(el("span", "", c)));
+    art.append(pat, el("span", "art-emo", s.emoji));
+    if (!st || !st.q) art.appendChild(el("span", "newtag", "NEW"));
+    const body = el("div", "cbody");
+    body.append(el("span", "name", s.name), el("span", "blurb", s.blurb));
+    if (st && st.q) {
+      const pc = Math.round((st.first / st.q) * 100);
+      const prog = el("div", "prog");
+      const pb = el("div", "pbar"); const pi = el("i"); pi.style.width = `${pc}%`; pb.appendChild(pi);
+      prog.append(pb, el("small", "", `${pc}% first try`));
+      body.appendChild(prog);
+    }
+    t.append(art, body, el("span", "cplay", st && st.q ? "Play again" : "Start ▶"));
+    t.setAttribute("aria-label", `${s.name}: ${s.blurb}`);
     t.onclick = () => { sfx.click(); startGame(s.id); };
     tiles.appendChild(t);
   }
@@ -434,6 +487,7 @@ function renderReport() {
   const grid = $("reportGrid"); grid.replaceChildren();
   for (const s of SUBJECTS) {
     const card = el("section", "subj");
+    card.style.setProperty("--tc", s.color);
     const h = el("h3"); h.append(el("span", "", s.emoji), el("span", "", s.name)); card.appendChild(h);
     const stageList = s.id === "gk" ? [0] : [1, 2, 3, 4, 5];
     const rows = stageList.map((n) => [n, p.stats[`${s.id}-${n}`]]).filter(([, st]) => st && st.q);
@@ -688,6 +742,7 @@ async function startGame(mode) {
   const info = subjectInfo(mode);
   $("catChip").textContent = `${info.emoji} ${info.name}`;
   $("catChip").style.setProperty("--tc", info.color);
+  document.querySelector(".qcard").style.setProperty("--tc", info.color);
   $("stageChip").textContent = mode === "gk" ? "All ages" : STAGES[stage].label;
   $("quitBtn").textContent = "← Quit";
   $("quitBtn").dataset.armed = "";
@@ -889,6 +944,7 @@ function endRound() {
 
   // screen
   const stars = g.correct >= 9 ? 3 : g.correct >= 6 ? 2 : g.correct >= 3 ? 1 : 0;
+  mascotInto("resMascot", stars >= 2 ? "wow" : stars === 1 ? "happy" : "think", "bob");
   $("trophy").replaceChildren(...[0, 1, 2].map((n) => el("span", "s" + (n < stars ? " on" : ""), "★")));
   $("resTitle").textContent = ["Good try! Practice makes progress!", "Nice work, keep going!", "Wow, you’re a quiz star!", g.first === g.list.length ? "PERFECT! Every one first time!" : "Amazing! Brain champion!"][stars];
   const grade = gradeFor(g.points / (g.list.length * POINTS[0]), g.mode === "gk" ? yearStage(p.year) : g.stage);
