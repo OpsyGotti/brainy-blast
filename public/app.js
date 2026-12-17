@@ -9,30 +9,30 @@ const POINTS = [10, 6, 3];      // XP for right on 1st / 2nd / 3rd try
 const COINS = [3, 2, 1];
 
 const SUBJECTS = [
-  { id: "maths", name: "Maths", emoji: "🧮", color: "#2F8BFF", color2: "#5CC8FF", pat: ["+", "×", "7", "÷", "="], blurb: "Number, times tables, fractions, algebra and more" },
-  { id: "english", name: "English", emoji: "📚", color: "#FF5C7A", color2: "#FF9A6B", pat: ["A", "b", "?", "!", "c"], blurb: "Grammar, punctuation, spelling and great books" },
-  { id: "science", name: "Science", emoji: "🔬", color: "#14B27E", color2: "#62DDA3", pat: ["⚛", "●", "○", "✦", "●"], blurb: "Living things, materials, forces and space" },
-  { id: "tech", name: "Tech Skills", emoji: "🤖", color: "#7A4CFF", color2: "#B07CFF", pat: ["</>", "1", "0", "{ }", "1"], blurb: "Coding, how computers work and staying safe online" },
-  { id: "gk", name: "General Knowledge", emoji: "🌍", color: "#FF8A1F", color2: "#FFC24B", pat: ["?", "★", "!", "?", "✦"], blurb: "Animals, places, history and fun facts" },
+  { id: "maths", name: "Maths", emoji: "🧮", color: "#3366FF", color2: "#E9EFFF", pat: ["+", "×", "7", "÷", "="], blurb: "Number, times tables, fractions, algebra and more" },
+  { id: "english", name: "English", emoji: "📚", color: "#E5484D", color2: "#FDECEC", pat: ["A", "b", "?", "!", "c"], blurb: "Grammar, punctuation, spelling and great books" },
+  { id: "science", name: "Science", emoji: "🔬", color: "#0F9468", color2: "#E1F5EC", pat: ["⚛", "●", "○", "✦", "●"], blurb: "Living things, materials, forces and space" },
+  { id: "tech", name: "Tech Skills", emoji: "🤖", color: "#6E4BDB", color2: "#EFEAFF", pat: ["</>", "1", "0", "{ }", "1"], blurb: "Coding, how computers work and staying safe online" },
+  { id: "gk", name: "General Knowledge", emoji: "🌍", color: "#D97A00", color2: "#FFF1D9", pat: ["?", "★", "!", "?", "✦"], blurb: "Animals, places, history and fun facts" },
 ];
-const DAILY = { id: "daily", name: "Daily Challenge", emoji: "📅", color: "#E9A400" };
+const DAILY = { id: "daily", name: "Daily Challenge", emoji: "📅", color: "#1B2140" };
 
 /* Blip, the Brainy Blast mascot: a little round brain-bot drawn in SVG.
  * mood: "happy" | "wow" | "think" */
 function mascot(mood = "happy", extra = "") {
   const mouth = mood === "wow"
-    ? '<ellipse cx="60" cy="74" rx="8" ry="9" fill="#211A52"/><ellipse cx="60" cy="78" rx="5" ry="3.5" fill="#FF6B8A"/>'
+    ? '<ellipse cx="60" cy="74" rx="8" ry="9" fill="#1B2140"/><ellipse cx="60" cy="78" rx="5" ry="3.5" fill="#FF6B8A"/>'
     : mood === "think"
-      ? '<path d="M52 76 q8 -4 16 0" stroke="#211A52" stroke-width="4" fill="none" stroke-linecap="round"/>'
-      : '<path d="M48 70 q12 14 24 0" stroke="#211A52" stroke-width="4.5" fill="#fff" stroke-linecap="round" stroke-linejoin="round"/>';
-  const brow = mood === "think" ? '<path d="M38 44 l12 -3 M70 41 l12 3" stroke="#211A52" stroke-width="3.5" stroke-linecap="round"/>' : "";
+      ? '<path d="M52 76 q8 -4 16 0" stroke="#1B2140" stroke-width="4" fill="none" stroke-linecap="round"/>'
+      : '<path d="M48 70 q12 14 24 0" stroke="#1B2140" stroke-width="4.5" fill="#fff" stroke-linecap="round" stroke-linejoin="round"/>';
+  const brow = mood === "think" ? '<path d="M38 44 l12 -3 M70 41 l12 3" stroke="#1B2140" stroke-width="3.5" stroke-linecap="round"/>' : "";
   return `<svg class="mascot ${extra}" viewBox="0 0 120 120" role="img" aria-label="Blip the Brainy Blast robot">
-  <line x1="60" y1="20" x2="60" y2="8" stroke="#211A52" stroke-width="4" stroke-linecap="round"/>
-  <circle cx="60" cy="7" r="6.5" fill="#FFC83D" stroke="#211A52" stroke-width="3"/>
-  <path d="M22 60 c-8 -2 -12 8 -6 14 M98 60 c8 -2 12 8 6 14" stroke="#211A52" stroke-width="4" fill="#FF8FC4" stroke-linecap="round"/>
-  <path d="M60 18 c-22 0 -40 14 -40 38 c0 30 18 50 40 50 s40 -20 40 -50 c0 -24 -18 -38 -40 -38z" fill="#FF8FC4" stroke="#211A52" stroke-width="4"/>
+  <line x1="60" y1="20" x2="60" y2="8" stroke="#1B2140" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="60" cy="7" r="6.5" fill="#FFC83D" stroke="#1B2140" stroke-width="3"/>
+  <path d="M22 60 c-8 -2 -12 8 -6 14 M98 60 c8 -2 12 8 6 14" stroke="#1B2140" stroke-width="4" fill="#FF8FC4" stroke-linecap="round"/>
+  <path d="M60 18 c-22 0 -40 14 -40 38 c0 30 18 50 40 50 s40 -20 40 -50 c0 -24 -18 -38 -40 -38z" fill="#FF8FC4" stroke="#1B2140" stroke-width="4"/>
   <path d="M40 30 q8 8 4 18 M60 22 q-4 10 4 18 M80 30 q-8 8 -4 18" stroke="#E35C9E" stroke-width="3.5" fill="none" stroke-linecap="round"/>
-  <rect x="30" y="46" width="60" height="44" rx="20" fill="#2B1D7A" stroke="#211A52" stroke-width="3"/>
+  <rect x="30" y="46" width="60" height="44" rx="20" fill="#1B2140" stroke="#1B2140" stroke-width="3"/>
   <g class="eyes"><ellipse cx="48" cy="60" rx="6" ry="7.5" fill="#7FF2FF"/><ellipse cx="72" cy="60" rx="6" ry="7.5" fill="#7FF2FF"/>
   <circle cx="50" cy="57" r="2" fill="#fff"/><circle cx="74" cy="57" r="2" fill="#fff"/></g>
   ${brow}
