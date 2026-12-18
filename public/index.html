@@ -23,6 +23,7 @@
     </button>
     <nav class="nav" id="nav" aria-label="Main">
       <button data-tab="play" aria-current="page"><span class="ni" aria-hidden="true">🎮</span><span class="nl">Play</span></button>
+      <button data-tab="workbooks"><span class="ni" aria-hidden="true">📘</span><span class="nl">Workbooks</span></button>
       <button data-tab="rewards"><span class="ni" aria-hidden="true">🏅</span><span class="nl">Rewards</span></button>
       <button data-tab="board"><span class="ni" aria-hidden="true">🏆</span><span class="nl">Leaderboard</span></button>
       <button data-tab="report"><span class="ni" aria-hidden="true">📊</span><span class="nl">Report card</span></button>
@@ -61,6 +62,14 @@
         </div>
       </aside>
     </div>
+  </main>
+
+  <!-- WORKBOOKS -->
+  <main id="workbooks" hidden>
+    <h2 class="section-label">Kumon Grade 2 workbooks</h2>
+    <p class="muted" style="margin-top:-6px">Pick a book, then a unit. Each unit is one test with all its sections, in the same order as the book.</p>
+    <div class="wb-books" id="wbBooks" role="group" aria-label="Workbook"></div>
+    <div class="wb-units" id="wbUnits"></div>
   </main>
 
   <!-- REWARDS -->

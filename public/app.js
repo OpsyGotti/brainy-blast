@@ -16,6 +16,10 @@ const SUBJECTS = [
   { id: "gk", name: "General Knowledge", emoji: "🌍", color: "#D97A00", color2: "#FFF1D9", pat: ["?", "★", "!", "?", "✦"], blurb: "Animals, places, history and fun facts" },
 ];
 const DAILY = { id: "daily", name: "Daily Challenge", emoji: "📅", color: "#1B2140" };
+const WORKBOOKS = [
+  { id: "wb-add", book: "Addition", name: "Addition workbook", emoji: "➕", color: "#3366FF", color2: "#E9EFFF" },
+  { id: "wb-sub", book: "Subtraction", name: "Subtraction workbook", emoji: "➖", color: "#E5484D", color2: "#FDECEC" },
+];
 
 /* Blip, the Brainy Blast mascot: a little round brain-bot drawn in SVG.
  * mood: "happy" | "wow" | "think" */
@@ -275,13 +279,14 @@ function avatarEl(k, size = "") {
 }
 
 /* ================= Screens & navigation ================= */
-const SCREENS = ["play", "rewards", "board", "report", "game", "results"];
+const SCREENS = ["play", "workbooks", "rewards", "board", "report", "game", "results"];
 function show(name) {
   SCREENS.forEach((s) => ($(s).hidden = s !== name));
   $("nav").hidden = name === "game";
   document.querySelectorAll("#nav button").forEach((b) => b.setAttribute("aria-current", b.dataset.tab === name ? "page" : "false"));
   window.scrollTo(0, 0);
   if (name === "play") renderPlay();
+  if (name === "workbooks") renderWorkbooks();
   if (name === "rewards") renderRewards();
   if (name === "board") { renderBoards(); fetchBoard(); }
   if (name === "report") renderReport();
@@ -678,13 +683,13 @@ function csvToQuestions(text) {
   }
   return out;
 }
-/* Kumon Grade 2 workbook sums (questions/kumon-grade2.csv), mixed into Maths for Years 1–4.
+/* Kumon Grade 2 workbook sums (questions/kumon-grade2.csv), played unit by unit on the Workbooks tab.
  * Columns: level, book, unit, unit_title, section, number, sum, answer, layout (vertical or across). */
 let KUMON = [];
 function csvToKumon(text) {
   const [head, ...rows] = parseCSV(text);
   const col = (name) => head.findIndex((h) => h.trim().toLowerCase() === name);
-  const c = { level: col("level"), book: col("book"), unit: col("unit"), sum: col("sum"), answer: col("answer"), layout: col("layout") };
+  const c = { level: col("level"), book: col("book"), unit: col("unit"), title: col("unit_title"), section: col("section"), number: col("number"), sum: col("sum"), answer: col("answer"), layout: col("layout") };
   const get = (r, i) => (i >= 0 && r[i] != null ? r[i].trim() : "");
   const out = [];
   for (const r of rows) {
@@ -697,11 +702,12 @@ function csvToKumon(text) {
     const vertical = get(r, c.layout).toLowerCase() === "vertical" && !brackets;
     const adding = !ops.includes("−");
     out.push({
+      book, unit: Number(unit) || 0, title: get(r, c.title), section: get(r, c.section), number: get(r, c.number),
       level: Number(get(r, c.level)) || 1,
       q: `What is ${pretty}?`,
       a,
       stack: vertical ? { nums, ops } : null,
-      f: `${pretty} = ${a}${book ? ` (from the Kumon ${book} book${unit ? `, Unit ${unit}` : ""})` : ""}`,
+      f: `${pretty} = ${a}`,
       h: brackets ? "Work out the part in brackets first."
         : adding ? (vertical ? "Add the ones first, then the tens. If the ones make 10 or more, carry 1 ten over." : "Start with the bigger number and count on.")
         : (vertical ? "Start with the ones. If the top digit is smaller, exchange 1 ten for 10 ones." : "Start at the first number and count back."),
@@ -742,21 +748,9 @@ function fromBank(rows, sub, key, count) {
   chosen.forEach((r) => seen.add(r.q));
   recent[key] = [...seen].slice(-400);
   save("bb2-recent", recent);
-  return chosen.map((r) => ({ q: r.q, a: r.a, w: r.w ? r.w.slice(0, 3) : null, f: r.f, h: r.h, sub, stack: r.stack || null }));
-}
-// Years 1–4: about half of each Maths round comes from the Kumon workbook sums.
-function kumonQs(stage, count) {
-  if (stage > 2 || !KUMON.length || count < 1) return [];
-  let rows = KUMON.filter((r) => r.level === stage);
-  if (rows.length < count) rows = KUMON;
-  return fromBank(rows, "maths", `kumon-${stage}`, count);
+  return chosen.map((r) => ({ q: r.q, a: r.a, w: r.w.slice(0, 3), f: r.f, h: r.h, sub }));
 }
 function mathsQs(stage, count) {
-  const kumon = kumonQs(stage, Math.ceil(count / 2));
-  if (kumon.length) return shuffle([...kumon, ...generatedMaths(stage, count - kumon.length)]);
-  return generatedMaths(stage, count);
-}
-function generatedMaths(stage, count) {
   const out = [], seen = new Set();
   const gens = MATHS[stage];
   let order = shuffle(gens), tries = 0;
@@ -774,9 +768,74 @@ function questionsFor(sub, stage, count) {
   return fromBank(pool(sub, stage), sub, `${sub}-${stage}`, count);
 }
 
+/* ================= Kumon workbooks tab ================= */
+let wbBook = load("bb2-wbbook", "wb-add");
+// The book's units in order, each holding its sums section by section, as in the workbook.
+function workbookUnits(id) {
+  const book = WORKBOOKS.find((w) => w.id === id).book;
+  const units = new Map();
+  for (const r of KUMON) {
+    if (r.book !== book) continue;
+    if (!units.has(r.unit)) units.set(r.unit, { unit: r.unit, title: r.title, sums: [] });
+    units.get(r.unit).sums.push(r);
+  }
+  return [...units.values()].sort((a, b) => a.unit - b.unit);
+}
+async function renderWorkbooks() {
+  await questionsReady;
+  const p = me();
+  const seg = $("wbBooks"); seg.replaceChildren();
+  for (const w of WORKBOOKS) {
+    const b = el("button", "wb-book");
+    b.style.setProperty("--tc", w.color);
+    b.style.setProperty("--tc2", w.color2);
+    b.setAttribute("aria-pressed", String(w.id === wbBook));
+    b.append(el("span", "wb-emo", w.emoji), el("span", "", w.book));
+    b.onclick = () => { wbBook = w.id; save("bb2-wbbook", wbBook); sfx.click(); renderWorkbooks(); };
+    seg.appendChild(b);
+  }
+  const info = WORKBOOKS.find((w) => w.id === wbBook);
+  const list = $("wbUnits"); list.replaceChildren();
+  const units = workbookUnits(wbBook);
+  if (!units.length) { list.appendChild(el("p", "muted", "The workbook questions couldn’t be loaded. Check your internet connection and try again.")); return; }
+  for (const u of units) {
+    const done = p && p.wb ? p.wb[`${wbBook}-${u.unit}`] : null;
+    const sections = new Set(u.sums.map((r) => r.section)).size;
+    const b = el("button", "wb-unit" + (done ? " done" : ""));
+    b.style.setProperty("--tc", info.color);
+    b.style.setProperty("--tc2", info.color2);
+    const body = el("span", "wb-body");
+    body.append(el("b", "", u.title), el("small", "", `${u.sums.length} questions · ${sections} ${sections === 1 ? "section" : "sections"}`));
+    b.append(el("span", "wb-num", String(u.unit)), body,
+      el("span", "wb-score", done ? `${done.best === done.total ? "⭐ " : ""}Best ${done.best}/${done.total}` : "Start ▶"));
+    b.setAttribute("aria-label", `Unit ${u.unit}: ${u.title}. ${u.sums.length} questions.` + (done ? ` Best score ${done.best} out of ${done.total}.` : ""));
+    b.onclick = () => { sfx.click(); startWorkbook(wbBook, u.unit); };
+    list.appendChild(b);
+  }
+}
+async function startWorkbook(id, unit) {
+  const p = me(); if (!p) return;
+  await questionsReady;
+  const u = workbookUnits(id).find((x) => x.unit === unit);
+  if (!u) return;
+  const list = u.sums.map((r) => ({ q: r.q, a: r.a, w: null, f: r.f, h: r.h, sub: id, stack: r.stack, section: r.section }));
+  const stage = yearStage(p.year);
+  game = { mode: id, unit, unitTitle: u.title, stage, list, i: 0, xp: 0, coins: 0, first: 0, correct: 0, third: 0, points: 0, results: [], xpStart: p.xp };
+  const info = subjectInfo(id);
+  $("catChip").textContent = `${info.emoji} ${info.book} · Unit ${unit}`;
+  $("catChip").style.setProperty("--tc", info.color);
+  document.querySelector(".qcard").style.setProperty("--tc", info.color);
+  $("stageChip").textContent = u.title;
+  $("quitBtn").textContent = "← Quit";
+  $("quitBtn").dataset.armed = "";
+  show("game");
+  renderQuestion();
+}
+
 /* ================= The game ================= */
 let game = null;
-function subjectInfo(id) { return SUBJECTS.find((s) => s.id === id) || DAILY; }
+function subjectInfo(id) { return SUBJECTS.find((s) => s.id === id) || WORKBOOKS.find((w) => w.id === id) || DAILY; }
+const isWorkbook = (mode) => String(mode).startsWith("wb-");
 
 async function startGame(mode) {
   const p = me(); if (!p) return;
@@ -812,7 +871,7 @@ function renderQuestion() {
   game.tries = 0; game.over = false;
   game.options = q.w ? shuffle([q.a, ...q.w]) : null;
   const subj = subjectInfo(q.sub);
-  $("qNum").textContent = `Question ${game.i + 1} of ${game.list.length}` + (game.mode === "daily" ? ` · ${subj.emoji} ${subj.name}` : "");
+  $("qNum").textContent = (isWorkbook(game.mode) && q.section ? `Section ${q.section} · ` : "") + `Question ${game.i + 1} of ${game.list.length}` + (game.mode === "daily" ? ` · ${subj.emoji} ${subj.name}` : "");
   $("qText").textContent = q.q;
   if (q.stack) $("qText").replaceChildren(stackedSum(q.stack));
   $("xpChip").textContent = `+${game.xp} XP`;
@@ -837,7 +896,7 @@ function renderQuestion() {
     box.hidden = true; typed.hidden = false;
     const input = $("typedInput");
     input.value = ""; input.disabled = false; $("checkBtn").disabled = false;
-    input.setAttribute("inputmode", game.stage <= 2 ? "numeric" : "text");
+    input.setAttribute("inputmode", game.stage <= 2 || isWorkbook(game.mode) ? "numeric" : "text");
     setTimeout(() => input.focus({ preventScroll: true }), 50);
   }
   if (prefs.voice) readQuestion();
@@ -965,7 +1024,8 @@ $("nextBtn").onclick = () => {
 $("quitBtn").onclick = () => {
   const b = $("quitBtn");
   if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = "Tap again to quit"; setTimeout(() => { b.dataset.armed = ""; b.textContent = "← Quit"; }, 3000); return; }
-  hush(); saveAccount(); game = null; show("play");
+  const back = game && isWorkbook(game.mode) ? "workbooks" : "play";
+  hush(); saveAccount(); game = null; show(back);
 };
 
 /* ================= End of round & rewards ================= */
@@ -994,17 +1054,23 @@ function endRound() {
   }
   if (g.correct === g.list.length) { g.xp += 25; g.coins += 10; bonuses.push("💯 Perfect round: +25 XP, +10 coins"); }
   if (g.mode === "daily") { p.dailyDone = today; bonuses.push("📅 Daily Challenge: double coins!"); }
-  if (g.mode !== "gk" && g.stage > yearStage(p.year)) { const b = Math.round(g.xp * 0.2); g.xp += b; bonuses.push(`🧗 Brave climber (harder level): +${b} XP`); }
+  if (g.mode !== "gk" && !isWorkbook(g.mode) && g.stage > yearStage(p.year)) { const b = Math.round(g.xp * 0.2); g.xp += b; bonuses.push(`🧗 Brave climber (harder level): +${b} XP`); }
 
   p.xp += g.xp; p.weekXp += g.xp; p.coins += g.coins;
   p.answered += g.list.length;
   p.rounds[g.mode] = (p.rounds[g.mode] || 0) + 1;
+  if (isWorkbook(g.mode)) {
+    p.wb = p.wb || {};
+    const k = `${g.mode}-${g.unit}`, prev = p.wb[k];
+    p.wb[k] = { best: Math.max(prev ? prev.best : 0, g.correct), total: g.list.length, last: g.correct, at: Date.now() };
+  }
   const newBadges = checkBadges(p, { total: g.list.length, correct: g.correct, first: g.first, third: g.third, stage: g.stage });
   saveAccount();
   syncKid(p)?.then(() => fetchBoard());
 
   // screen
-  const stars = g.correct >= 9 ? 3 : g.correct >= 6 ? 2 : g.correct >= 3 ? 1 : 0;
+  const share = g.correct / g.list.length;
+  const stars = share >= 0.9 ? 3 : share >= 0.6 ? 2 : share >= 0.3 ? 1 : 0;
   mascotInto("resMascot", stars >= 2 ? "wow" : stars === 1 ? "happy" : "think", "bob");
   $("trophy").replaceChildren(...[0, 1, 2].map((n) => el("span", "s" + (n < stars ? " on" : ""), "★")));
   $("resTitle").textContent = ["Good try! Practice makes progress!", "Nice work, keep going!", "Wow, you’re a quiz star!", g.first === g.list.length ? "PERFECT! Every one first time!" : "Amazing! Brain champion!"][stars];
@@ -1024,13 +1090,15 @@ function endRound() {
   } else lu.hidden = true;
   const bl = $("bonusList"); bl.replaceChildren(...bonuses.map((b) => el("li", "", b)));
   const nb = $("newBadges"); nb.replaceChildren(...newBadges.map(([icon, name]) => el("span", "badge-mini", `${icon} New badge: ${name}`)));
+  $("againBtn").textContent = isWorkbook(g.mode) ? "Try this unit again" : "Play again";
+  $("menuBtn").textContent = isWorkbook(g.mode) ? "Choose a unit" : "Choose a subject";
   show("results");
   renderMeChip();
   if (stars >= 2 || L > levelBefore || newBadges.length) { sfx.win(); burst(null, 160); }
   if (prefs.voice) say(`${$("resTitle").textContent} You got ${g.correct} out of ${g.list.length}. ${grade.label}.`);
 }
-$("againBtn").onclick = () => { if (game.mode === "daily") show("play"); else startGame(game.mode); };
-$("menuBtn").onclick = () => show("play");
+$("againBtn").onclick = () => { if (game.mode === "daily") show("play"); else if (isWorkbook(game.mode)) startWorkbook(game.mode, game.unit); else startGame(game.mode); };
+$("menuBtn").onclick = () => show(game && isWorkbook(game.mode) ? "workbooks" : "play");
 $("toBoardBtn").onclick = () => show("board");
 
 /* ================= Confetti ================= */

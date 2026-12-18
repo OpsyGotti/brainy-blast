@@ -13,11 +13,11 @@ Maths questions are made up automatically, so they don't need a file.
 
 ## Kumon workbook sums (`kumon-grade2.csv`)
 
-This file holds every sum from the Kumon Grade 2 Addition and Subtraction workbooks (3,442 sums). In Years 1–4, about half of each Maths round comes from here and the rest is made up as usual. Children type the answer.
+This file holds every sum from the Kumon Grade 2 Addition and Subtraction workbooks (3,442 sums). They're played on the **Workbooks** tab: pick Addition or Subtraction, then a unit. Each unit is one test (usually 40–50 questions) with its sections in the same order as the book. Children type the answer, and the tab remembers each child's best score per unit.
 
 | Column | What it means |
 |---|---|
-| `level` | `1` = Years 1–2 (all numbers under 100), `2` = Years 3–4 |
+| `level` | `1` = all numbers under 100, `2` = bigger numbers (for reference only) |
 | `book`, `unit`, `unit_title`, `section`, `number` | Where the sum is in the workbook |
 | `sum` | The sum, e.g. `55+76`, `100−45` or `(6+4)+5` |
 | `answer` | The answer. The checker works the sum out and flags a wrong answer. |
