@@ -678,13 +678,49 @@ function csvToQuestions(text) {
   }
   return out;
 }
-const questionsReady = Promise.all(Object.entries(QUESTION_FILES).map(async ([sub, file]) => {
+/* Kumon Grade 2 workbook sums (questions/kumon-grade2.csv), mixed into Maths for Years 1–4.
+ * Columns: level, book, unit, unit_title, section, number, sum, answer, layout (vertical or across). */
+let KUMON = [];
+function csvToKumon(text) {
+  const [head, ...rows] = parseCSV(text);
+  const col = (name) => head.findIndex((h) => h.trim().toLowerCase() === name);
+  const c = { level: col("level"), book: col("book"), unit: col("unit"), sum: col("sum"), answer: col("answer"), layout: col("layout") };
+  const get = (r, i) => (i >= 0 && r[i] != null ? r[i].trim() : "");
+  const out = [];
+  for (const r of rows) {
+    const sum = get(r, c.sum).replace(/-/g, "−"), a = get(r, c.answer);
+    if (!sum || a === "") continue;
+    const nums = sum.match(/\d+/g) || [], ops = sum.match(/[+−]/g) || [];
+    const brackets = sum.includes("(");
+    const pretty = sum.replace(/\s*([+−])\s*/g, " $1 ");
+    const book = get(r, c.book), unit = get(r, c.unit);
+    const vertical = get(r, c.layout).toLowerCase() === "vertical" && !brackets;
+    const adding = !ops.includes("−");
+    out.push({
+      level: Number(get(r, c.level)) || 1,
+      q: `What is ${pretty}?`,
+      a,
+      stack: vertical ? { nums, ops } : null,
+      f: `${pretty} = ${a}${book ? ` (from the Kumon ${book} book${unit ? `, Unit ${unit}` : ""})` : ""}`,
+      h: brackets ? "Work out the part in brackets first."
+        : adding ? (vertical ? "Add the ones first, then the tens. If the ones make 10 or more, carry 1 ten over." : "Start with the bigger number and count on.")
+        : (vertical ? "Start with the ones. If the top digit is smaller, exchange 1 ten for 10 ones." : "Start at the first number and count back."),
+    });
+  }
+  return out;
+}
+const kumonReady = fetch("questions/kumon-grade2.csv", { cache: "no-cache" })
+  .then((res) => (res.ok ? res.text() : ""))
+  .then((t) => { if (t) KUMON = csvToKumon(t); })
+  .catch(() => {});
+
+const questionsReady = Promise.all([kumonReady, ...Object.entries(QUESTION_FILES).map(async ([sub, file]) => {
   try {
     const res = await fetch(`questions/${file}`, { cache: "no-cache" });
     if (res.ok) BANK[sub] = csvToQuestions(await res.text());
   } catch (e) {}
-})).then(() => {
-  const total = Object.values(BANK).reduce((n, b) => n + b.length, 0);
+})]).then(() => {
+  const total = Object.values(BANK).reduce((n, b) => n + b.length, 0) + KUMON.length;
   if (total) $("qCount").textContent = `${num(total)} written questions plus endless maths`;
 });
 
@@ -706,9 +742,21 @@ function fromBank(rows, sub, key, count) {
   chosen.forEach((r) => seen.add(r.q));
   recent[key] = [...seen].slice(-400);
   save("bb2-recent", recent);
-  return chosen.map((r) => ({ q: r.q, a: r.a, w: r.w.slice(0, 3), f: r.f, h: r.h, sub }));
+  return chosen.map((r) => ({ q: r.q, a: r.a, w: r.w ? r.w.slice(0, 3) : null, f: r.f, h: r.h, sub, stack: r.stack || null }));
+}
+// Years 1–4: about half of each Maths round comes from the Kumon workbook sums.
+function kumonQs(stage, count) {
+  if (stage > 2 || !KUMON.length || count < 1) return [];
+  let rows = KUMON.filter((r) => r.level === stage);
+  if (rows.length < count) rows = KUMON;
+  return fromBank(rows, "maths", `kumon-${stage}`, count);
 }
 function mathsQs(stage, count) {
+  const kumon = kumonQs(stage, Math.ceil(count / 2));
+  if (kumon.length) return shuffle([...kumon, ...generatedMaths(stage, count - kumon.length)]);
+  return generatedMaths(stage, count);
+}
+function generatedMaths(stage, count) {
   const out = [], seen = new Set();
   const gens = MATHS[stage];
   let order = shuffle(gens), tries = 0;
@@ -766,6 +814,7 @@ function renderQuestion() {
   const subj = subjectInfo(q.sub);
   $("qNum").textContent = `Question ${game.i + 1} of ${game.list.length}` + (game.mode === "daily" ? ` · ${subj.emoji} ${subj.name}` : "");
   $("qText").textContent = q.q;
+  if (q.stack) $("qText").replaceChildren(stackedSum(q.stack));
   $("xpChip").textContent = `+${game.xp} XP`;
   $("feedback").hidden = true;
   $("nudge").replaceChildren();
@@ -792,6 +841,18 @@ function renderQuestion() {
     setTimeout(() => input.focus({ preventScroll: true }), 50);
   }
   if (prefs.voice) readQuestion();
+}
+// A column sum drawn the way the workbook sets it out: numbers right-aligned, sign on the last line, a line underneath.
+function stackedSum({ nums, ops }) {
+  const box = el("span", "stack");
+  box.setAttribute("role", "img");
+  box.setAttribute("aria-label", nums.map((n, k) => (k ? `${ops[k - 1] === "+" ? "plus" : "minus"} ${n}` : n)).join(" "));
+  nums.forEach((n, k) => {
+    const row = el("span", "stack-row" + (k === nums.length - 1 ? " last" : ""));
+    row.append(el("span", "stack-op", k === nums.length - 1 ? ops[k - 1] : ""), el("span", "stack-num", n));
+    box.appendChild(row);
+  });
+  return box;
 }
 function readQuestion() {
   const q = game.list[game.i];

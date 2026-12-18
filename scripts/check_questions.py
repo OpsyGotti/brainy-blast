@@ -15,7 +15,48 @@ problems = []
 warnings = []
 totals = {}
 
+def check_kumon(path):
+    """The Kumon workbook file has its own columns: level, book, unit, unit_title, section, number, sum, answer, layout."""
+    import re
+    with path.open(encoding="utf-8-sig", newline="") as f:
+        rows = list(csv.reader(f))
+    head = [h.strip().lower() for h in rows[0]] if rows else []
+    need = ["level", "sum", "answer", "layout"]
+    missing = [c for c in need if c not in head]
+    if missing:
+        problems.append(f"{path.name} line 1: missing column(s): {', '.join(missing)}")
+        return
+    col = {name: head.index(name) for name in head}
+    per_level = {}
+    for n, row in enumerate(rows[1:], start=2):
+        if not any(cell.strip() for cell in row):
+            continue
+        get = lambda name: row[col[name]].strip() if col[name] < len(row) else ""
+        where = f"{path.name} line {n}"
+        level, total, ans, layout = get("level"), get("sum"), get("answer"), get("layout").lower()
+        if level not in {"1", "2"}:
+            problems.append(f"{where}: level must be 1 or 2 (found “{level}”)")
+        if layout not in {"vertical", "across"}:
+            problems.append(f"{where}: layout must be vertical or across (found “{layout}”)")
+        expr = total.replace("−", "-").replace(" ", "")
+        if not re.fullmatch(r"[0-9+\-()]+", expr):
+            problems.append(f"{where}: the sum “{total}” should only use numbers, +, − and brackets")
+            continue
+        try:
+            right = eval(expr)
+        except Exception:
+            problems.append(f"{where}: the sum “{total}” can’t be worked out")
+            continue
+        if ans != str(right):
+            problems.append(f"{where}: {total} = {right}, but the answer says “{ans}”")
+        per_level[level] = per_level.get(level, 0) + 1
+    totals[path.name] = per_level
+
+
 for path in sorted(FOLDER.glob("*.csv")):
+    if path.name.startswith("kumon"):
+        check_kumon(path)
+        continue
     with path.open(encoding="utf-8-sig", newline="") as f:
         rows = list(csv.reader(f))
     if not rows:
@@ -65,7 +106,7 @@ for name, levels in totals.items():
     detail = ", ".join(f"level {k}: {v}" for k, v in sorted(levels.items()))
     print(f"  {name}: {sum(levels.values())} ({detail})")
     for lv in sorted(LEVELS):
-        if name != "general-knowledge.csv" and levels.get(lv, 0) < 10:
+        if name != "general-knowledge.csv" and not name.startswith("kumon") and levels.get(lv, 0) < 10:
             warnings.append(f"{name}: level {lv} has only {levels.get(lv, 0)} questions (10+ makes a full round)")
 
 if warnings:

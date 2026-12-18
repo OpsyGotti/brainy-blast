@@ -15,7 +15,7 @@ A colourful trivia and practice site for UK school children, from Year 1 to GCSE
 
 The English, Science, Tech Skills and General Knowledge questions are spreadsheet (CSV) files in **[`public/questions`](public/questions)**. Edit them on GitHub or in Excel and commit. The live site updates on its own within a couple of minutes. **Full instructions: [public/questions/README.md](public/questions/README.md)**
 
-Maths questions are generated automatically in `public/questions.js`.
+Maths questions are generated automatically in `public/questions.js`. For Years 1–4, about half of each Maths round also comes from the Kumon Grade 2 workbook sums in `public/questions/kumon-grade2.csv`, with column sums shown stacked.
 
 ## Files
 
