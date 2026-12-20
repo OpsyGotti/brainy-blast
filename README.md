@@ -53,6 +53,19 @@ A project made with drag-and-drop upload can't be switched to GitHub later, so m
 
 From then on, every commit to GitHub rebuilds the site automatically.
 
+## Test changes before they go live
+
+Only the `main` branch updates the real site. Push any other branch and Cloudflare builds a private test copy at `https://<branch-name>.brainy-blaster.pages.dev`, leaving the live site alone:
+
+```
+git checkout -b my-test
+# make changes, then
+git add . && git commit -m "Try something"
+git push -u origin my-test
+```
+
+Test copies use their own database (`brainy-blast-test`), so test players never show up on the real leaderboard. When you're happy, merge the branch into `main`.
+
 ## Try it on your computer
 ```
 python -m http.server 8788 --directory public
